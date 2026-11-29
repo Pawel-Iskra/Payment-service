@@ -78,7 +78,6 @@ class CreatePaymentRequestTest {
         assertThat(violations)
                 .extracting(ConstraintViolation::getMessage)
                 .containsExactlyInAnyOrderElementsOf(expectedMessages);
-
     }
 
     @ParameterizedTest
@@ -108,7 +107,12 @@ class CreatePaymentRequestTest {
         Set<ConstraintViolation<CreatePaymentRequest>> violations = validator.validate(paymentRequest);
 
         // then
-        assertThat(violations).extracting(ConstraintViolation::getMessage).contains(expectedMessage);
+        assertThat(violations)
+                .singleElement()
+                .satisfies(violation -> {
+                    assertThat(violation.getPropertyPath().toString()).isEqualTo("currency");
+                    assertThat(violation.getMessage()).isEqualTo(expectedMessage);
+                });
     }
 
     @ParameterizedTest
@@ -128,7 +132,7 @@ class CreatePaymentRequestTest {
 
     @ParameterizedTest
     @MethodSource("invalidEndToEndIds")
-    public void shouldReturnViolationWhenEndToEndIdIsNotCorrect(String endToEndId, String expectedMessage) {
+    public void shouldReturnViolationWhenEndToEndIdIsNotCorrect(String endToEndId, List<String> expectedMessages) {
         // given
         CreatePaymentRequest paymentRequest = getValidCreatePaymentRequestBuilder()
                 .endToEndId(endToEndId)
@@ -138,7 +142,12 @@ class CreatePaymentRequestTest {
         Set<ConstraintViolation<CreatePaymentRequest>> violations = validator.validate(paymentRequest);
 
         // then
-        assertThat(violations).extracting(ConstraintViolation::getMessage).contains(expectedMessage);
+        assertThat(violations)
+                .extracting(v -> v.getPropertyPath().toString())
+                .containsOnly("endToEndId");
+        assertThat(violations)
+                .extracting(ConstraintViolation::getMessage)
+                .containsExactlyInAnyOrderElementsOf(expectedMessages);
     }
 
     @ParameterizedTest
@@ -168,7 +177,12 @@ class CreatePaymentRequestTest {
         Set<ConstraintViolation<CreatePaymentRequest>> violations = validator.validate(paymentRequest);
 
         // then
-        assertThat(violations).extracting(ConstraintViolation::getMessage).contains(expectedMessage);
+        assertThat(violations)
+                .singleElement()
+                .satisfies(violation -> {
+                    assertThat(violation.getPropertyPath().toString()).contains("debtorRequest");
+                    assertThat(violation.getMessage()).isEqualTo(expectedMessage);
+                });
     }
 
     @ParameterizedTest
@@ -198,7 +212,12 @@ class CreatePaymentRequestTest {
         Set<ConstraintViolation<CreatePaymentRequest>> violations = validator.validate(paymentRequest);
 
         // then
-        assertThat(violations).extracting(ConstraintViolation::getMessage).contains(expectedMessage);
+        assertThat(violations)
+                .singleElement()
+                .satisfies(violation -> {
+                    assertThat(violation.getPropertyPath().toString()).contains("creditorRequest");
+                    assertThat(violation.getMessage()).isEqualTo(expectedMessage);
+                });
     }
 
     @ParameterizedTest
@@ -255,11 +274,11 @@ class CreatePaymentRequestTest {
 
     private static Stream<Arguments> invalidEndToEndIds() {
         return Stream.of(
-                Arguments.of(null, END_TO_END_ID_IS_REQUIRED),
-                Arguments.of("", END_TO_END_ID_IS_REQUIRED),
-                Arguments.of(" ", END_TO_END_ID_IS_REQUIRED),
-                Arguments.of("   ", END_TO_END_ID_IS_REQUIRED),
-                Arguments.of("E2E-20261127-0001-0001-000001-000001", END_TO_END_ID_LENGTH_VIOLATION));
+                Arguments.of(null, List.of(END_TO_END_ID_IS_REQUIRED)),
+                Arguments.of("", List.of(END_TO_END_ID_IS_REQUIRED, END_TO_END_ID_LENGTH_VIOLATION)),
+                Arguments.of(" ", List.of(END_TO_END_ID_IS_REQUIRED)),
+                Arguments.of("   ", List.of(END_TO_END_ID_IS_REQUIRED)),
+                Arguments.of("E2E-20261127-0001-0001-000001-000001", List.of(END_TO_END_ID_LENGTH_VIOLATION)));
     }
 
     private static Stream<Arguments> invalidDebtorRequest() {
