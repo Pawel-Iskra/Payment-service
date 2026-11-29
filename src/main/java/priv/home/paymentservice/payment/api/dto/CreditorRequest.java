@@ -13,6 +13,7 @@ public record CreditorRequest(
         @Size(min = 1, max = 140, message = "Name length must be between 1 and 140")
         String creditorName,
 
+        // TODO MOD97?
         @JsonProperty("iban")
         @NotNull(message = "CreditorIBAN is required")
         @Pattern(regexp = "^[A-Z]{2,2}[0-9]{2,2}[a-zA-Z0-9]{1,30}$",

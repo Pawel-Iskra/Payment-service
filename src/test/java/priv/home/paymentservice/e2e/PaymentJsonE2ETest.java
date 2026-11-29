@@ -145,7 +145,7 @@ public class PaymentJsonE2ETest extends AbstractE2ETest {
     }
 
     @ParameterizedTest
-    @MethodSource("invalidAmounts")
+    @MethodSource("invalidAmounts") // tODO
     public void shouldReturnBadRequestWhenAmountIsNotCorrect(BigDecimal amount, String expectedMessage) {
         // given
         String idempotencyKey = "abcd-1234";
@@ -168,7 +168,7 @@ public class PaymentJsonE2ETest extends AbstractE2ETest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", " ", "E", "EU", " EU", "USDD", "usd", "U$D", "UD1"})
+    @ValueSource(strings = {"", " ", "E", "EU", " EU", "USDD", "usd", "U$D", "UD1"}) // todo
     public void shouldReturnBadRequestWhenCurrencyIsNotCorrect(String currency) {
         // given
         String idempotencyKey = "abcd-1234";
@@ -214,7 +214,7 @@ public class PaymentJsonE2ETest extends AbstractE2ETest {
     }
 
     @ParameterizedTest
-    @MethodSource("invalidIdempotencyKeys")
+    @MethodSource("invalidIdempotencyKeys") // todo
     public void shouldReturnBadRequestWhenHeaderIsNotCorrect(String idempotencyKey) {
         // given
         CreatePaymentRequest paymentRequest = getCreatePaymentRequest(new BigDecimal("123.45"), "PLN");

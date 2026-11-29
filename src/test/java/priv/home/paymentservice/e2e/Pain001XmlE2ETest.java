@@ -188,7 +188,7 @@ public class Pain001XmlE2ETest extends AbstractE2ETest {
     }
 
     @ParameterizedTest
-    @MethodSource("invalidAmounts")
+    @MethodSource("invalidAmounts") //todo
     public void shouldReturnBadRequestWhenAmountIsNotCorrect(BigDecimal amount, String expectedMessage) {
         // given
         String pain001XmlString = Pain001TestData.getPain001SinglePaymentCorrectXmlString(amount.toString(), "PLN");
@@ -213,7 +213,7 @@ public class Pain001XmlE2ETest extends AbstractE2ETest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", " ", "E", "EU", " EU", "USDD", "usd", "U$D", "UD1"})
+    @ValueSource(strings = {"", " ", "E", "EU", " EU", "USDD", "usd", "U$D", "UD1"})//todo
     public void shouldReturnBadRequestWhenCurrencyIsNotCorrect(String currency) {
         // given
         String amount = "14750.45";
@@ -263,7 +263,7 @@ public class Pain001XmlE2ETest extends AbstractE2ETest {
     }
 
     @ParameterizedTest
-    @MethodSource("invalidIdempotencyKeys")
+    @MethodSource("invalidIdempotencyKeys") //todo
     public void shouldReturnBadRequestWhenHeaderIsNotCorrect(String idempotencyKey) {
         // given
         String pain001XmlString = Pain001TestData.getPain001SinglePaymentCorrectXmlString();

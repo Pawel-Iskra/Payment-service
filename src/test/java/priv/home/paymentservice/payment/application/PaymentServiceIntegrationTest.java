@@ -240,7 +240,7 @@ public class PaymentServiceIntegrationTest extends AbstractIntegrationTest {
     public void shouldHandlePaymentPersistedEventOnlyAfterTransactionCommit(CapturedOutput capturedOutput) {
         // given
         CreatePaymentRequest createPaymentRequest = getValidPaymentRequest();
-        double initialMetricCount = meterRegistry
+        int initialMetricCount = (int) meterRegistry
                 .get(PAYMENTS_CREATED_REGISTRY)
                 .counter()
                 .count();
