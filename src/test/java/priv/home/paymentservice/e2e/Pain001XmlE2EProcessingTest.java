@@ -81,6 +81,7 @@ public class Pain001XmlE2EProcessingTest extends AbstractE2EProcessingTest {
                             .isAfter(timeBeforePaymentCreate)
                             .isBefore(timeAfterEventConsumed);
                     assertThat(outboxEventEntity.getFailedAt()).isNull();
+                    assertThat(outboxEventEntity.getCorrelationId().toString()).isEqualTo(correlationId);
                     assertThat(capturedOutput.getOut())
                             .contains(CONSUMED_PAYMENT_EVENT.formatted(
                                     outboxEventEntity.getEventId(), outboxEventEntity.getPaymentId()));

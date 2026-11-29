@@ -16,7 +16,6 @@ public record CreatePaymentRequest(
                 message = "Amount must have at most 2 decimal places")
         BigDecimal amount,
 
-        // TODO: validation against iso 4217
         @NotNull(message = "Currency is required")
         @Pattern(regexp = "^[A-Z]{3}$",
                 message = "Currency code must consist of exactly 3 uppercase letters")
@@ -37,3 +36,4 @@ public record CreatePaymentRequest(
         String endToEndId
 ) {
 }
+// TODO: currency validation against iso 4217. As separate validator with CurrencyCatalog
