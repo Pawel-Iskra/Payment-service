@@ -299,6 +299,7 @@
                 <configuration>
                     <includes>
                         <include>${common.package}/eventconsumer/**</include>
+                        <include>${common.package}/observability/**</include>
                         <include>${common.package}/outbox/application/**</include>
                         <include>${common.package}/outbox/config/**</include>
                         <include>${common.package}/outbox/kafka/**</include>
@@ -324,6 +325,7 @@
                     </includes>
                     <excludes>
                         <exclude>**/*E2E*.java</exclude>
+                        <exclude>**/*FaultInjectionTest.java</exclude>
                     </excludes>
                 </configuration>
             </plugin>
@@ -342,6 +344,7 @@
                 <configuration>
                     <includes>
                         <include>**/*E2E*.java</include>
+                        <include>**/*FaultInjectionTest.java</include>
                     </includes>
                 </configuration>
             </plugin>
