@@ -11,6 +11,8 @@ import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import priv.home.paymentservice.integration.AbstractIntegrationTest;
 import priv.home.paymentservice.messaging.event.PaymentCreatedEvent;
 import priv.home.paymentservice.outbox.persistence.OutboxEventEntity;
@@ -30,6 +32,7 @@ import java.util.concurrent.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
@@ -80,6 +83,8 @@ public class PaymentServiceIntegrationTest extends AbstractIntegrationTest {
     private MeterRegistry meterRegistry;
     @Autowired
     private PaymentService paymentService;
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @BeforeEach
     public void cleanTables() {
@@ -229,6 +234,45 @@ public class PaymentServiceIntegrationTest extends AbstractIntegrationTest {
         Integer countEventRecords = jdbcTemplate.queryForObject(SELECT_COUNT_ALL_OUTBOX_EVENT_SQL, Integer.class);
         assertThat(countPaymentRecords).isZero();
         assertThat(countEventRecords).isZero();
+    }
+
+    @Test
+    public void shouldHandlePaymentPersistedEventOnlyAfterTransactionCommit(CapturedOutput capturedOutput) {
+        // given
+        CreatePaymentRequest createPaymentRequest = getValidPaymentRequest();
+        int initialMetricCount = (int) meterRegistry
+                .get(PAYMENTS_CREATED_REGISTRY)
+                .counter()
+                .count();
+        String expectedLogMessage = "Payment and outbox event successfully committed";
+        TransactionTemplate transactionTemplate = new TransactionTemplate(transactionManager);
+
+        // when
+        transactionTemplate.executeWithoutResult(status -> {
+            paymentService.createPayment(
+                    CORRELATION_ID,
+                    IDEMPOTENCY_KEY_FIRST,
+                    createPaymentRequest
+            );
+
+            // then - transaction has not been committed yet
+            assertSoftly(softly -> {
+                softly.assertThat(meterRegistry
+                                .get(PAYMENTS_CREATED_REGISTRY)
+                                .counter()
+                                .count())
+                        .isEqualTo(initialMetricCount);
+                softly.assertThat(capturedOutput.getOut()).doesNotContain(expectedLogMessage);
+            });
+        });
+
+        // then - transaction has been committed
+        assertThat(meterRegistry
+                .get(PAYMENTS_CREATED_REGISTRY)
+                .counter()
+                .count())
+                .isEqualTo(initialMetricCount + 1);
+        assertThat(capturedOutput.getOut()).contains(expectedLogMessage);
     }
 
 

@@ -2,15 +2,15 @@ package priv.home.paymentservice.payment.application;
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import priv.home.paymentservice.messaging.event.PaymentCreatedEvent;
 import priv.home.paymentservice.messaging.event.PaymentEventType;
+import priv.home.paymentservice.observability.logging.PaymentPersistedEvent;
 import priv.home.paymentservice.outbox.persistence.OutboxEventEntity;
 import priv.home.paymentservice.outbox.persistence.OutboxStorageJpa;
 import priv.home.paymentservice.payment.api.dto.CreatePaymentRequest;
-import priv.home.paymentservice.observability.logging.PaymentPersistedEvent;
-import priv.home.paymentservice.observability.logging.PaymentPersistedEventListener;
 import priv.home.paymentservice.payment.model.PaymentStatus;
 import priv.home.paymentservice.payment.persistence.PaymentEntity;
 import priv.home.paymentservice.payment.persistence.PaymentStorageJpa;
@@ -28,7 +28,7 @@ public class PaymentService {
     private final PaymentStorageJpa paymentStorageJpa;
     private final OutboxStorageJpa outboxStorageJpa;
     private final ObjectMapper objectMapper;
-    private final PaymentPersistedEventListener persistedEventListener;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
 
     @Transactional
@@ -57,7 +57,7 @@ public class PaymentService {
                         .payload(generatePayload(paymentCreatedEvent))
                         .createdAt(OffsetDateTime.now())
                         .build());
-        persistedEventListener.handleLogging(new PaymentPersistedEvent(paymentInserted.getPaymentId(), eventId));
+        applicationEventPublisher.publishEvent(new PaymentPersistedEvent(paymentInserted.getPaymentId(), eventId));
         return buildPaymentSuccessfulPersistedPaymentCreationDto(paymentInserted);
     }
 

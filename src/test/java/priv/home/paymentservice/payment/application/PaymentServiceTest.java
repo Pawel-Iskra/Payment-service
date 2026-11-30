@@ -6,13 +6,13 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import priv.home.paymentservice.messaging.event.PaymentCreatedEvent;
 import priv.home.paymentservice.outbox.persistence.OutboxEventEntity;
 import priv.home.paymentservice.outbox.persistence.OutboxStorageJpa;
 import priv.home.paymentservice.payment.api.dto.CreatePaymentRequest;
 import priv.home.paymentservice.payment.api.dto.CreditorRequest;
 import priv.home.paymentservice.payment.api.dto.DebtorRequest;
-import priv.home.paymentservice.observability.logging.PaymentPersistedEventListener;
 import priv.home.paymentservice.payment.model.PaymentStatus;
 import priv.home.paymentservice.payment.persistence.PaymentEntity;
 import priv.home.paymentservice.payment.persistence.PaymentStorageJpa;
@@ -49,7 +49,7 @@ class PaymentServiceTest {
     @Mock
     private OutboxStorageJpa outboxStorageJpa;
     @Mock
-    private PaymentPersistedEventListener persistedEventListener;
+    private ApplicationEventPublisher applicationEventPublisher;
     @InjectMocks
     private PaymentService underTest;
 
