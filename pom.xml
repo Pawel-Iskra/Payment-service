@@ -36,6 +36,9 @@
         <testcontainers.version>2.0.5</testcontainers.version>
         <jacoco.coverage>0.94</jacoco.coverage>
         <common.package>priv/home/paymentservice</common.package>
+        <skip.surefire.tests>false</skip.surefire.tests>
+        <excluded.test.groups>fault-injection</excluded.test.groups>
+        <included.test.groups></included.test.groups>
     </properties>
 
 
@@ -328,6 +331,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <skipTests>${skip.surefire.tests}</skipTests>
                     <includes>
                         <include>**/*Test.java</include>
                     </includes>
@@ -354,6 +358,8 @@
                         <include>**/*E2E*.java</include>
                         <include>**/*FaultInjectionTest.java</include>
                     </includes>
+                    <excludedGroups>${excluded.test.groups}</excludedGroups>
+                    <groups>${included.test.groups}</groups>
                 </configuration>
             </plugin>
 

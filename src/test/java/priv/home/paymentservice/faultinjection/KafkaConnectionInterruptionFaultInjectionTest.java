@@ -6,14 +6,18 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import priv.home.paymentservice.e2e.E2ETestPostgresContainerConfig;
+import priv.home.paymentservice.payment.api.dto.CreditorRequest;
+import priv.home.paymentservice.payment.api.dto.DebtorRequest;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -25,11 +29,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
+
+@Tag("fault-injection")
 @ActiveProfiles(profiles = {"local"})
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@TestPropertySource(properties = {"spring.kafka.listener.auto-startup=false"})
-@Import({FaultInjectionTestInfrastructureConfig.class, E2ETestPostgresContainerConfig.class, FaultInjectionTestKafkaConfig.class})
+@TestPropertySource(properties = {
+        "spring.kafka.listener.auto-startup=true",
+        "payment-service.outbox.publisher.publishing-mode=CONCURRENT",
+        "payment-service.kafka-topic=fault-injection-topic",
+        "payment-service.outbox.publisher.lease-duration=PT5S",
+        "spring.kafka.producer.properties[request.timeout.ms]=1000",
+        "spring.kafka.producer.properties[delivery.timeout.ms]=3000",
+        "spring.kafka.producer.properties[linger.ms]=0"
+})
+@Import({
+        FaultInjectionTestInfrastructureConfig.class,
+        E2ETestPostgresContainerConfig.class,
+        FaultInjectionTestKafkaConfig.class
+})
 public class KafkaConnectionInterruptionFaultInjectionTest {
+    // fault-injection tests to be run with PowerShell command:
+    // ./mvnw clean verify '-Dskip.surefire.tests=true' '-DskipITs=false' '-Dexcluded.test.groups=' '-Dincluded.test.groups=fault-injection' '-Djacoco.skip=true'
+
 
     @Value("${spring.kafka.bootstrap-servers}")
     private String bootstrapServers;
@@ -44,8 +66,8 @@ public class KafkaConnectionInterruptionFaultInjectionTest {
 
 
     @Test
-    //shouldFailToSendWhenKafkaConnectionIsInterruptedAndRecoverAfterwards
-    public void shouldPassInfrastructureTest() throws ExecutionException, InterruptedException, IOException {
+    public void shouldPassFaultInjectionInfrastructureTest() throws ExecutionException, InterruptedException, IOException {
+        // should Fail To Send When Kafka Connection Is Interrupted And Recover Afterwards
         // 1. disable kafkaProxy (toxiproxy to kafka)
         // 2. try to send message and assert that is thrown ExecutionException/TimeoutException
         // 3. enable kafkaProxy
@@ -88,21 +110,6 @@ public class KafkaConnectionInterruptionFaultInjectionTest {
         }
     }
 
-    @Test
-    public void shouldProperlyHandlePaymentCreationFlowDespiteKafkaDown() {
-        // given
 
-        // when
 
-        // then
-    }
-
-      /*
-            1. createPayment (check payment, check outbox)
-            2. cut Kafka connection
-            3. start publishing (check event not published, check attemptCount etc)
-            4. restore Kafka connection
-            5. publisher should retry
-            6. verify outbox table, consumer
-         */
 }
