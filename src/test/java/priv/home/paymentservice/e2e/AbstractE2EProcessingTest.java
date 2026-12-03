@@ -11,6 +11,6 @@ public class AbstractE2EProcessingTest extends AbstractE2ETest {
     static void configurePostgresContainer(DynamicPropertyRegistry registry) {
         registry.add("spring.kafka.listener.auto-startup", () -> true);
         registry.add("payment-service.payment-event-publisher.scheduler.publish", () -> "*/3 * * * * *");
-        registry.add("payment-service.payment-event-publisher.scheduler.enabled", () -> true);
+        registry.add("payment-service.outbox.publisher.publishing-mode=SINGLE", () -> "SINGLE");
     }
 }

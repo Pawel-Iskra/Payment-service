@@ -16,8 +16,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import priv.home.paymentservice.e2e.E2ETestPostgresContainerConfig;
-import priv.home.paymentservice.payment.api.dto.CreditorRequest;
-import priv.home.paymentservice.payment.api.dto.DebtorRequest;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -49,9 +47,21 @@ import static org.awaitility.Awaitility.await;
         FaultInjectionTestKafkaConfig.class
 })
 public class KafkaConnectionInterruptionFaultInjectionTest {
-    // fault-injection tests to be run with PowerShell command:
-    // ./mvnw clean verify '-Dskip.surefire.tests=true' '-DskipITs=false' '-Dexcluded.test.groups=' '-Dincluded.test.groups=fault-injection' '-Djacoco.skip=true'
+    /*
+        Infrastructure for fault-injection tests is configured and verified.
+        Test to check correctness of the infrastructure is done and passed.
 
+        The initial plan was to simulate a temporary Kafka connection outage during normal payment processing,
+        then verify that failed event publications are retried and all events are eventually delivered.
+        After first tries I decided to carry out this test with JMeter.
+
+        Anyway, I decided still to merge the prepared infrastructure and its test to main branch.
+        Maybe in the future I will come to other test ideas to use this infrastructure.
+        This test class is marked as group "fault-injection" and excluded from standard pipeline maven clean verify.
+
+        Fault-injection tests are available to run with PowerShell command:
+        ./mvnw clean verify '-Dskip.surefire.tests=true' '-DskipITs=false' '-Dexcluded.test.groups=' '-Dincluded.test.groups=fault-injection' '-Djacoco.skip=true'
+    */
 
     @Value("${spring.kafka.bootstrap-servers}")
     private String bootstrapServers;
@@ -109,7 +119,6 @@ public class KafkaConnectionInterruptionFaultInjectionTest {
             kafkaProxy.enable();
         }
     }
-
 
 
 }
