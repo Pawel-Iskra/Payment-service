@@ -29,7 +29,7 @@ import static org.awaitility.Awaitility.await;
 
 
 @Tag("fault-injection")
-@ActiveProfiles(profiles = {"local"})
+@ActiveProfiles("local")
 @AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestPropertySource(properties = {
@@ -56,7 +56,7 @@ public class KafkaConnectionInterruptionFaultInjectionTest {
         After first tries I decided to carry out this test with JMeter.
 
         Anyway, I decided still to merge the prepared infrastructure and its test to main branch.
-        Maybe in the future I will come to other test ideas to use this infrastructure.
+        Maybe in the future I will come up to other test ideas to use this infrastructure.
         This test class is marked as group "fault-injection" and excluded from standard pipeline maven clean verify.
 
         Fault-injection tests are available to run with PowerShell command:
@@ -115,6 +115,7 @@ public class KafkaConnectionInterruptionFaultInjectionTest {
                     );
             assertThat(received).isNotNull();
             assertThat(received.value()).isEqualTo("test-message");
+            assertThat(received.key()).isEqualTo("test-key");
         } finally {
             kafkaProxy.enable();
         }
