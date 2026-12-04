@@ -22,7 +22,7 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureTestRestTemplate
 @TestPropertySource(properties = {
         "spring.kafka.listener.auto-startup=false",
-        "payment-service.payment-event-publisher.scheduler.enabled=false"
+        "payment-service.outbox.publisher.publishing-mode=SINGLE"
 })
 @Import(E2ETestPostgresContainerConfig.class)
 public abstract class AbstractE2ETest {

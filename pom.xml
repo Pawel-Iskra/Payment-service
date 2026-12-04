@@ -36,6 +36,9 @@
         <testcontainers.version>2.0.5</testcontainers.version>
         <jacoco.coverage>0.94</jacoco.coverage>
         <common.package>priv/home/paymentservice</common.package>
+        <skip.surefire.tests>false</skip.surefire.tests>
+        <excluded.test.groups>fault-injection</excluded.test.groups>
+        <included.test.groups></included.test.groups>
     </properties>
 
 
@@ -116,6 +119,14 @@
             <scope>test</scope>
         </dependency>
         <!-- for E2E tests  -->
+
+        <!-- for FaultInjection tests  -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-toxiproxy</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- for FaultInjection tests  -->
 
         <dependency>
             <groupId>org.testcontainers</groupId>
@@ -299,6 +310,7 @@
                 <configuration>
                     <includes>
                         <include>${common.package}/eventconsumer/**</include>
+                        <include>${common.package}/observability/**</include>
                         <include>${common.package}/outbox/application/**</include>
                         <include>${common.package}/outbox/config/**</include>
                         <include>${common.package}/outbox/kafka/**</include>
@@ -319,11 +331,13 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
+                    <skipTests>${skip.surefire.tests}</skipTests>
                     <includes>
                         <include>**/*Test.java</include>
                     </includes>
                     <excludes>
                         <exclude>**/*E2E*.java</exclude>
+                        <exclude>**/*FaultInjectionTest.java</exclude>
                     </excludes>
                 </configuration>
             </plugin>
@@ -342,7 +356,10 @@
                 <configuration>
                     <includes>
                         <include>**/*E2E*.java</include>
+                        <include>**/*FaultInjectionTest.java</include>
                     </includes>
+                    <excludedGroups>${excluded.test.groups}</excludedGroups>
+                    <groups>${included.test.groups}</groups>
                 </configuration>
             </plugin>
 
