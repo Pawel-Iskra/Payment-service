@@ -11,6 +11,7 @@ import priv.home.paymentservice.observability.logging.PaymentPersistedEvent;
 import priv.home.paymentservice.outbox.persistence.OutboxEventEntity;
 import priv.home.paymentservice.outbox.persistence.OutboxStorageJpa;
 import priv.home.paymentservice.payment.api.dto.CreatePaymentRequest;
+import priv.home.paymentservice.payment.application.validation.PaymentRequestValidator;
 import priv.home.paymentservice.payment.model.PaymentStatus;
 import priv.home.paymentservice.payment.persistence.PaymentEntity;
 import priv.home.paymentservice.payment.persistence.PaymentStorageJpa;
@@ -30,9 +31,26 @@ public class PaymentService {
     private final ObjectMapper objectMapper;
     private final ApplicationEventPublisher applicationEventPublisher;
 
+    private final PaymentRequestValidator paymentRequestValidator;
+
+/*
+JSON ─────┐
+          ├──> PaymentService
+XML ──────┘         |
+                    v
+          PaymentRequestValidator
+               /          \
+              v            v
+        IbanValidator  CurrencyValidator
+ */
 
     @Transactional
     public CreatePaymentResult createPayment(UUID correlationId, String idempotencyKey, CreatePaymentRequest createPaymentRequest) {
+        // TODO PaymentValidator: ibanValidator, currencyValidator
+        if (!paymentRequestValidator.isRequestValid(createPaymentRequest)) {
+//            throw new InvalidPaymentRequestException(); // ?
+        }
+
         Optional<PaymentEntity> paymentFromDbOptional = retrieveSinglePaymentByIdempotencyKey(idempotencyKey);
         if (paymentFromDbOptional.isPresent()) {
             return buildPaymentAlreadyExistPaymentCreationDto(paymentFromDbOptional.get());
