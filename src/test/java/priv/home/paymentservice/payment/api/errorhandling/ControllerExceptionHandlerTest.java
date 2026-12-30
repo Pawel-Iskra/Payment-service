@@ -98,7 +98,7 @@ class ControllerExceptionHandlerTest {
                 .isEqualTo("Payment request validation failed: " +
                         errors.stream()
                                 .map(PaymentValidationError::name)
-                                .collect(Collectors.joining(", "))
+                                .collect(Collectors.joining(","))
                 );
     }
 
