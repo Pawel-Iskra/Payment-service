@@ -15,7 +15,7 @@ public class PaymentRequestValidatorException extends RuntimeException {
         super("Payment request validation failed: " +
                 errors.stream()
                         .map(Enum::name)
-                        .collect(Collectors.joining(",")));
+                        .collect(Collectors.joining(", ")));
         this.errors = List.copyOf(errors);
     }
 
