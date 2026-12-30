@@ -2,6 +2,9 @@ package priv.home.paymentservice.payment.api.errorhandling;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -38,6 +41,8 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -75,11 +80,11 @@ class ControllerExceptionHandlerTest {
             new Pain001XmlErrorMessageExtractor());
 
 
-    @Test
-    public void shouldReturnBadRequestWhenNotCorrectIbanNumber() {
+    @ParameterizedTest
+    @MethodSource("paymentValidationErrorsSource")
+    public void shouldReturnBadRequestWhenNotCorrectPaymentRequestIbanOrCurrency(List<PaymentValidationError> errors) {
         // given
-        PaymentRequestValidatorException paymentRequestValidatorException = new PaymentRequestValidatorException(
-                List.of(PaymentValidationError.INVALID_CREDITOR_IBAN));
+        PaymentRequestValidatorException paymentRequestValidatorException = new PaymentRequestValidatorException(errors);
 
         // when
         ResponseEntity<ErrorResponse> responseResponseEntity = exceptionHandler
@@ -90,7 +95,11 @@ class ControllerExceptionHandlerTest {
         assertThat(responseResponseEntity.getBody()).isNotNull();
         assertThat(responseResponseEntity.getBody().httpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(responseResponseEntity.getBody().message())
-                .isEqualTo("Payment request validation failed: " + PaymentValidationError.INVALID_CREDITOR_IBAN.name());
+                .isEqualTo("Payment request validation failed: " +
+                        errors.stream()
+                                .map(PaymentValidationError::name)
+                                .collect(Collectors.joining(","))
+                );
     }
 
     @Test
@@ -495,6 +504,18 @@ class ControllerExceptionHandlerTest {
     private MethodParameter getTestMethodParameter() throws NoSuchMethodException {
         Method method = TestController.class.getDeclaredMethod("testMethod", String.class);
         return new MethodParameter(method, 0);
+    }
+
+    public static Stream<Arguments> paymentValidationErrorsSource() {
+        return Stream.of(
+                Arguments.of(List.of(PaymentValidationError.INVALID_CREDITOR_IBAN)),
+                Arguments.of(List.of(PaymentValidationError.INVALID_DEBTOR_IBAN)),
+                Arguments.of(List.of(PaymentValidationError.UNSUPPORTED_CURRENCY)),
+                Arguments.of(List.of(
+                        PaymentValidationError.INVALID_DEBTOR_IBAN, PaymentValidationError.UNSUPPORTED_CURRENCY)
+                ),
+                Arguments.of(List.of(PaymentValidationError.values()))
+        );
     }
 
     private static class TestController {

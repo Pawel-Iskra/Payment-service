@@ -32,16 +32,6 @@ public class PaymentService {
     private final PaymentRequestValidator paymentRequestValidator;
     private final ApplicationEventPublisher applicationEventPublisher;
 
-/*
-JSON ─────┐
-          ├──> PaymentService
-XML ──────┘         |
-                    v
-          PaymentRequestValidator
-               /          \
-              v            v
-        IbanValidator  CurrencyValidator
- */
 
     @Transactional
     public CreatePaymentResult createPayment(
