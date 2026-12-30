@@ -349,6 +349,9 @@
                 </configuration>
             </plugin>
 
+            <!-- unit+integration: ./mvnw clean test -->
+            <!-- E2E only: ./mvnw clean test-compile failsafe:integration-test failsafe:verify -->
+
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>

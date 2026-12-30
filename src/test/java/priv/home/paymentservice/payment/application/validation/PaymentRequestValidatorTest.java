@@ -1,0 +1,118 @@
+package priv.home.paymentservice.payment.application.validation;
+
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import priv.home.paymentservice.payment.api.dto.CreatePaymentRequest;
+import priv.home.paymentservice.payment.api.dto.CreditorRequest;
+import priv.home.paymentservice.payment.api.dto.DebtorRequest;
+import priv.home.paymentservice.payment.exception.PaymentRequestValidatorException;
+
+import java.math.BigDecimal;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class PaymentRequestValidatorTest {
+
+    private static final BigDecimal VALID_AMOUNT = new BigDecimal("1234.56");
+    private static final String CURRENCY_PLN = "PLN";
+    private static final String END_TO_END_ID = "E2E-20261108-001";
+    private static final String DEBTOR_IBAN = "PL93109024023152899461927776";
+    private static final String CREDITOR_IBAN = "PL82109024029148361863856384";
+    private static final String DEBTOR_NAME = "Debtor Name";
+    private static final String CREDITOR_NAME = "Creditor Name";
+    private static final DebtorRequest DEBTOR_REQUEST = new DebtorRequest(DEBTOR_NAME, DEBTOR_IBAN);
+    private static final CreditorRequest CREDITOR_REQUEST = new CreditorRequest(CREDITOR_NAME, CREDITOR_IBAN);
+
+
+    private final PaymentRequestValidator paymentRequestValidator = new PaymentRequestValidator();
+
+
+    @ParameterizedTest
+    @MethodSource("validateIbanTestSource")
+    public void shouldTestDebtorIbanNumbers(String debtorIban, boolean expectedValid) {
+        // given
+        CreatePaymentRequest paymentRequest = getPaymentRequestProvideDebtorIban(debtorIban);
+
+        // when + then
+        if (expectedValid) {
+            assertDoesNotThrow(
+                    () -> paymentRequestValidator.validateCurrencyAndIban(paymentRequest));
+        } else {
+            PaymentRequestValidatorException thrown = assertThrows(
+                    PaymentRequestValidatorException.class,
+                    () -> paymentRequestValidator.validateCurrencyAndIban(paymentRequest)
+            );
+            assertThat(thrown.getErrors())
+                    .singleElement()
+                    .satisfies(error ->
+                            assertThat(error).isEqualTo(PaymentValidationError.INVALID_DEBTOR_IBAN)
+                    );
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("validateIbanTestSource")
+    public void shouldTestCreditorIbanNumbers(String creditorIban, boolean expectedValid) {
+        // given
+        CreatePaymentRequest paymentRequest = getPaymentRequestProvideCreditorIban(creditorIban);
+
+        // when + then
+        if (expectedValid) {
+            assertDoesNotThrow(
+                    () -> paymentRequestValidator.validateCurrencyAndIban(paymentRequest));
+        } else {
+            PaymentRequestValidatorException thrown = assertThrows(
+                    PaymentRequestValidatorException.class,
+                    () -> paymentRequestValidator.validateCurrencyAndIban(paymentRequest)
+            );
+            assertThat(thrown.getErrors())
+                    .singleElement()
+                    .satisfies(error ->
+                            assertThat(error).isEqualTo(PaymentValidationError.INVALID_CREDITOR_IBAN)
+                    );
+        }
+    }
+
+
+    private static Stream<Arguments> validateIbanTestSource() {
+        return Stream.of(
+                Arguments.of(null, false),
+                Arguments.of("", false),
+                Arguments.of("INVALID_IBAN", false),
+                Arguments.of("PL93109024023152899461927776", true),
+                Arguments.of("PL93109024023152899461927777", false)
+        );
+    }
+
+    private CreatePaymentRequest getPaymentRequestProvideDebtorIban(String debtorIban) {
+        return CreatePaymentRequest.builder()
+                .amount(VALID_AMOUNT)
+                .currency(CURRENCY_PLN)
+                .debtorRequest(getDebtor(debtorIban))
+                .creditorRequest(CREDITOR_REQUEST)
+                .endToEndId(END_TO_END_ID)
+                .build();
+    }
+
+    private CreatePaymentRequest getPaymentRequestProvideCreditorIban(String creditorIban) {
+        return CreatePaymentRequest.builder()
+                .amount(VALID_AMOUNT)
+                .currency(CURRENCY_PLN)
+                .debtorRequest(DEBTOR_REQUEST)
+                .creditorRequest(getCreditor(creditorIban))
+                .endToEndId(END_TO_END_ID)
+                .build();
+    }
+
+    private DebtorRequest getDebtor(String debtorIban) {
+        return new DebtorRequest(DEBTOR_NAME, debtorIban);
+    }
+
+    private CreditorRequest getCreditor(String creditorIban) {
+        return new CreditorRequest(CREDITOR_NAME, creditorIban);
+    }
+}

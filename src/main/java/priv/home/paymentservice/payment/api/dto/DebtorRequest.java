@@ -20,4 +20,3 @@ public record DebtorRequest(
         String debtorIban
 ) {
 }
-// TODO: iban validation against MOD97

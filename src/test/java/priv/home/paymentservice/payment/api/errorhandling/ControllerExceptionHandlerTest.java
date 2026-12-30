@@ -25,6 +25,8 @@ import org.xml.sax.helpers.LocatorImpl;
 import priv.home.paymentservice.payment.api.dto.CreatePaymentRequest;
 import priv.home.paymentservice.payment.api.dto.CreditorRequest;
 import priv.home.paymentservice.payment.api.dto.DebtorRequest;
+import priv.home.paymentservice.payment.application.validation.PaymentValidationError;
+import priv.home.paymentservice.payment.exception.PaymentRequestValidatorException;
 import priv.home.paymentservice.payment.exception.SinglePaymentNotFoundException;
 import priv.home.paymentservice.payment.iso20022.pain001.InvalidPain001XmlException;
 import priv.home.paymentservice.payment.iso20022.pain001.MappingPain001ToDomainException;
@@ -72,6 +74,24 @@ class ControllerExceptionHandlerTest {
     private final ControllerExceptionHandler exceptionHandler = new ControllerExceptionHandler(
             new Pain001XmlErrorMessageExtractor());
 
+
+    @Test
+    public void shouldReturnBadRequestWhenNotCorrectIbanNumber() {
+        // given
+        PaymentRequestValidatorException paymentRequestValidatorException = new PaymentRequestValidatorException(
+                List.of(PaymentValidationError.INVALID_CREDITOR_IBAN));
+
+        // when
+        ResponseEntity<ErrorResponse> responseResponseEntity = exceptionHandler
+                .invalidPaymentRequest(paymentRequestValidatorException);
+
+        // then
+        assertThat(responseResponseEntity.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(responseResponseEntity.getBody()).isNotNull();
+        assertThat(responseResponseEntity.getBody().httpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(responseResponseEntity.getBody().message())
+                .isEqualTo("Payment request validation failed: " + PaymentValidationError.INVALID_CREDITOR_IBAN.name());
+    }
 
     @Test
     public void shouldReturnNotFoundWhenPaymentDoesNotExist() {

@@ -29,9 +29,8 @@ public class PaymentService {
     private final PaymentStorageJpa paymentStorageJpa;
     private final OutboxStorageJpa outboxStorageJpa;
     private final ObjectMapper objectMapper;
-    private final ApplicationEventPublisher applicationEventPublisher;
-
     private final PaymentRequestValidator paymentRequestValidator;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
 /*
 JSON ─────┐
@@ -45,16 +44,17 @@ XML ──────┘         |
  */
 
     @Transactional
-    public CreatePaymentResult createPayment(UUID correlationId, String idempotencyKey, CreatePaymentRequest createPaymentRequest) {
-        // TODO PaymentValidator: ibanValidator, currencyValidator
-        if (!paymentRequestValidator.isRequestValid(createPaymentRequest)) {
-//            throw new InvalidPaymentRequestException(); // ?
-        }
+    public CreatePaymentResult createPayment(
+            UUID correlationId, String idempotencyKey,
+            CreatePaymentRequest createPaymentRequest) {
 
         Optional<PaymentEntity> paymentFromDbOptional = retrieveSinglePaymentByIdempotencyKey(idempotencyKey);
         if (paymentFromDbOptional.isPresent()) {
             return buildPaymentAlreadyExistPaymentCreationDto(paymentFromDbOptional.get());
         }
+
+        paymentRequestValidator.validateCurrencyAndIban(createPaymentRequest);
+
         PaymentEntity paymentToInsert = buildPaymentFromRequest(idempotencyKey, createPaymentRequest);
         Optional<PaymentEntity> insertedPaymentOptional = paymentStorageJpa.insertPaymentIfAbsent(paymentToInsert);
         if (insertedPaymentOptional.isEmpty()) {
@@ -67,16 +67,22 @@ XML ──────┘         |
         PaymentCreatedEvent paymentCreatedEvent = getPaymentCreatedEventFromPayment(
                 eventId, idempotencyKey, paymentInserted);
         outboxStorageJpa.save(
-                OutboxEventEntity.builder()
-                        .eventId(eventId)
-                        .paymentId(paymentInserted.getPaymentId())
-                        .correlationId(correlationId)
-                        .eventType(PaymentEventType.PAYMENT_CREATED_EVENT.name())
-                        .payload(generatePayload(paymentCreatedEvent))
-                        .createdAt(OffsetDateTime.now())
-                        .build());
+                buildOutboxEventEntity(eventId, correlationId, paymentInserted, paymentCreatedEvent)
+        );
         applicationEventPublisher.publishEvent(new PaymentPersistedEvent(paymentInserted.getPaymentId(), eventId));
         return buildPaymentSuccessfulPersistedPaymentCreationDto(paymentInserted);
+    }
+
+
+    private OutboxEventEntity buildOutboxEventEntity(UUID eventId, UUID correlationId, PaymentEntity paymentInserted, PaymentCreatedEvent paymentCreatedEvent) {
+        return OutboxEventEntity.builder()
+                .eventId(eventId)
+                .paymentId(paymentInserted.getPaymentId())
+                .correlationId(correlationId)
+                .eventType(PaymentEventType.PAYMENT_CREATED_EVENT.name())
+                .payload(generatePayload(paymentCreatedEvent))
+                .createdAt(OffsetDateTime.now())
+                .build();
     }
 
     public Optional<PaymentRetrieveResult> retrieveSinglePaymentByPaymentId(UUID paymentId) {

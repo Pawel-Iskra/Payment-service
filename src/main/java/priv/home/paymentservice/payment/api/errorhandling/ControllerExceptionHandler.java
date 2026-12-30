@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import priv.home.paymentservice.payment.exception.PaymentRequestValidatorException;
 import priv.home.paymentservice.payment.exception.SinglePaymentNotFoundException;
 import priv.home.paymentservice.payment.iso20022.pain001.InvalidPain001XmlException;
 import priv.home.paymentservice.payment.iso20022.pain001.MappingPain001ToDomainException;
@@ -42,6 +43,14 @@ public class ControllerExceptionHandler {
 
     private final Pain001XmlErrorMessageExtractor pain001XmlErrorMessageExtractor;
 
+
+    @ExceptionHandler
+    public ResponseEntity<ErrorResponse> invalidPaymentRequest(PaymentRequestValidatorException exception) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(new ErrorResponse(HttpStatus.BAD_REQUEST, exception.getMessage()));
+    }
 
     @ExceptionHandler
     public ResponseEntity<ErrorResponse> singlePaymentNotFound(SinglePaymentNotFoundException exception) {
