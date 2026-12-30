@@ -19,7 +19,9 @@ public class PaymentRequestValidator {
         if (!IbanValidator.isIbanValid(createPaymentRequest.creditorRequest().creditorIban())) {
             errors.add(PaymentValidationError.INVALID_CREDITOR_IBAN);
         }
-        // todo: currencyValidator iso4217
+        if (!CurrencyValidator.isCurrencyValid(createPaymentRequest.currency())) {
+            errors.add(PaymentValidationError.UNSUPPORTED_CURRENCY);
+        }
 
         if (!errors.isEmpty()) {
             throw new PaymentRequestValidatorException(errors);
