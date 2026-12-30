@@ -2,6 +2,9 @@ package priv.home.paymentservice.payment.api.errorhandling;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -25,6 +28,8 @@ import org.xml.sax.helpers.LocatorImpl;
 import priv.home.paymentservice.payment.api.dto.CreatePaymentRequest;
 import priv.home.paymentservice.payment.api.dto.CreditorRequest;
 import priv.home.paymentservice.payment.api.dto.DebtorRequest;
+import priv.home.paymentservice.payment.application.validation.PaymentValidationError;
+import priv.home.paymentservice.payment.exception.PaymentRequestValidatorException;
 import priv.home.paymentservice.payment.exception.SinglePaymentNotFoundException;
 import priv.home.paymentservice.payment.iso20022.pain001.InvalidPain001XmlException;
 import priv.home.paymentservice.payment.iso20022.pain001.MappingPain001ToDomainException;
@@ -36,6 +41,8 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -72,6 +79,28 @@ class ControllerExceptionHandlerTest {
     private final ControllerExceptionHandler exceptionHandler = new ControllerExceptionHandler(
             new Pain001XmlErrorMessageExtractor());
 
+
+    @ParameterizedTest
+    @MethodSource("paymentValidationErrorsSource")
+    public void shouldReturnBadRequestWhenNotCorrectPaymentRequestIbanOrCurrency(List<PaymentValidationError> errors) {
+        // given
+        PaymentRequestValidatorException paymentRequestValidatorException = new PaymentRequestValidatorException(errors);
+
+        // when
+        ResponseEntity<ErrorResponse> responseResponseEntity = exceptionHandler
+                .invalidPaymentRequest(paymentRequestValidatorException);
+
+        // then
+        assertThat(responseResponseEntity.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(responseResponseEntity.getBody()).isNotNull();
+        assertThat(responseResponseEntity.getBody().httpStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(responseResponseEntity.getBody().message())
+                .isEqualTo("Payment request validation failed: " +
+                        errors.stream()
+                                .map(PaymentValidationError::name)
+                                .collect(Collectors.joining(","))
+                );
+    }
 
     @Test
     public void shouldReturnNotFoundWhenPaymentDoesNotExist() {
@@ -475,6 +504,18 @@ class ControllerExceptionHandlerTest {
     private MethodParameter getTestMethodParameter() throws NoSuchMethodException {
         Method method = TestController.class.getDeclaredMethod("testMethod", String.class);
         return new MethodParameter(method, 0);
+    }
+
+    public static Stream<Arguments> paymentValidationErrorsSource() {
+        return Stream.of(
+                Arguments.of(List.of(PaymentValidationError.INVALID_CREDITOR_IBAN)),
+                Arguments.of(List.of(PaymentValidationError.INVALID_DEBTOR_IBAN)),
+                Arguments.of(List.of(PaymentValidationError.UNSUPPORTED_CURRENCY)),
+                Arguments.of(List.of(
+                        PaymentValidationError.INVALID_DEBTOR_IBAN, PaymentValidationError.UNSUPPORTED_CURRENCY)
+                ),
+                Arguments.of(List.of(PaymentValidationError.values()))
+        );
     }
 
     private static class TestController {
