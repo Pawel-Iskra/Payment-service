@@ -5,7 +5,7 @@ import java.util.stream.Collectors;
 
 public final class CurrencyCatalog {
 
-
+    // todo: currencies not as static Set but as AtomicReference
     public static Set<String> getValidCurrencies() {
         return VALID_CURRENCIES;
     }

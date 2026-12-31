@@ -77,6 +77,30 @@ class PaymentRequestValidatorTest {
         }
     }
 
+    @ParameterizedTest
+    @MethodSource("validateCurrencySource")
+    public void shouldTestCurrency(String currency, boolean expectedValid) {
+        // given
+        CreatePaymentRequest paymentRequest = getPaymentRequestProvideCurrency(currency);
+
+        // when + then
+        if (expectedValid) {
+            assertDoesNotThrow(() ->
+                    paymentRequestValidator.validateCurrencyAndIban(paymentRequest)
+            );
+        } else {
+            PaymentRequestValidatorException thrown = assertThrows(
+                    PaymentRequestValidatorException.class,
+                    () -> paymentRequestValidator.validateCurrencyAndIban(paymentRequest)
+            );
+            assertThat(thrown.getErrors())
+                    .singleElement()
+                    .satisfies(error ->
+                            assertThat(error).isEqualTo(PaymentValidationError.UNSUPPORTED_CURRENCY)
+                    );
+        }
+    }
+
 
     private static Stream<Arguments> validateIbanTestSource() {
         return Stream.of(
@@ -104,6 +128,29 @@ class PaymentRequestValidatorTest {
                 .currency(CURRENCY_PLN)
                 .debtorRequest(DEBTOR_REQUEST)
                 .creditorRequest(getCreditor(creditorIban))
+                .endToEndId(END_TO_END_ID)
+                .build();
+    }
+
+    private static Stream<Arguments> validateCurrencySource() {
+        return Stream.of(
+                Arguments.of("AED", true),
+                Arguments.of("EUR", true),
+                Arguments.of("ZWG", true),
+                Arguments.of("XXX", false),
+                Arguments.of("XYZ", false),
+                Arguments.of("ABC", false),
+                Arguments.of("E_U", false),
+                Arguments.of("XDR", false)
+        );
+    }
+
+    private CreatePaymentRequest getPaymentRequestProvideCurrency(String currency) {
+        return CreatePaymentRequest.builder()
+                .amount(VALID_AMOUNT)
+                .currency(currency)
+                .debtorRequest(DEBTOR_REQUEST)
+                .creditorRequest(CREDITOR_REQUEST)
                 .endToEndId(END_TO_END_ID)
                 .build();
     }
