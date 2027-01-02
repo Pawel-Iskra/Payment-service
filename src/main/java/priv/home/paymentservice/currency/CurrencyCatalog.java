@@ -1,13 +1,41 @@
 package priv.home.paymentservice.currency;
 
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
-public final class CurrencyCatalog {
+@Slf4j
+@Component
+public class CurrencyCatalog {
 
-    // todo: currencies not as static Set but as AtomicReference
-    public static Set<String> getValidCurrencies() {
-        return VALID_CURRENCIES;
+
+    private final AtomicReference<Set<String>> validCurrencies = new AtomicReference<>(INITIAL_VALID_CURRENCIES);
+
+
+    public Set<String> getValidCurrencies() {
+        return validCurrencies.get();
+    }
+
+    public void update(Set<String> newCurrencies) {
+        if (newCurrencies == null || newCurrencies.isEmpty()) {
+            log.error("Passed currencies are empty");
+            return;
+        }
+
+        Set<String> updatedCurrencies = newCurrencies.stream()
+                        .filter(currency -> !UNSUPPORTED_CURRENCIES.contains(currency))
+                        .collect(Collectors.toUnmodifiableSet());
+        if(updatedCurrencies.isEmpty()){
+            log.error("New catalog after update is empty. Passed currencies: {}", newCurrencies);
+            return;
+        }
+
+
+        // ??
+
     }
 
 
@@ -39,11 +67,8 @@ public final class CurrencyCatalog {
             "XUA", "XTS", "XXX"
     );
 
-    private static final Set<String> VALID_CURRENCIES = ISO_4217_CURRENCIES.stream()
+    private static final Set<String> INITIAL_VALID_CURRENCIES = ISO_4217_CURRENCIES.stream()
             .filter(currency -> !UNSUPPORTED_CURRENCIES.contains(currency))
             .collect(Collectors.toUnmodifiableSet());
 
-
-    private CurrencyCatalog() {
-    }
 }

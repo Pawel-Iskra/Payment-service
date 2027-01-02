@@ -1,8 +1,11 @@
 package priv.home.paymentservice.currency;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class CurrencyCatalogUpdater {
@@ -14,10 +17,17 @@ public class CurrencyCatalogUpdater {
 
     private final SixCurrencyDataProvider sixCurrencyDataProvider;
 
+    
 
-    public void updateCurrencies(){
-        String retrievedXml = sixCurrencyDataProvider.downloadCurrencyList();
-        System.out.println("retrievedXml = " + retrievedXml);
+    @Async
+    public void updateCurrencies() {
+        try {
+            String listOneXmlString = sixCurrencyDataProvider.downloadCurrencyList();
+            System.out.println("listOneXmlString = " + listOneXmlString);
+            // download + parse + update
+        } catch (Exception exception) {
+            log.error("Failed to update currency catalog from SIX. Keeping existing snapshot.", exception);
+        }
     }
 
 }

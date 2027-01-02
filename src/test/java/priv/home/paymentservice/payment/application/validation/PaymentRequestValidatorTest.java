@@ -3,6 +3,7 @@ package priv.home.paymentservice.payment.application.validation;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import priv.home.paymentservice.currency.CurrencyCatalog;
 import priv.home.paymentservice.payment.api.dto.CreatePaymentRequest;
 import priv.home.paymentservice.payment.api.dto.CreditorRequest;
 import priv.home.paymentservice.payment.api.dto.DebtorRequest;
@@ -28,7 +29,8 @@ class PaymentRequestValidatorTest {
     private static final CreditorRequest CREDITOR_REQUEST = new CreditorRequest(CREDITOR_NAME, CREDITOR_IBAN);
 
 
-    private final PaymentRequestValidator paymentRequestValidator = new PaymentRequestValidator();
+    private final PaymentRequestValidator paymentRequestValidator =
+            new PaymentRequestValidator(new CurrencyValidator(new CurrencyCatalog())); // ??
 
 
     @ParameterizedTest

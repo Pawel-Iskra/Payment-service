@@ -23,13 +23,11 @@ public class PaymentServiceApplication {
     }
 
 
+
     @Bean
     CommandLineRunner downloadCurrencies() {
         return args -> currencyCatalogUpdater.updateCurrencies();
     }
-    // try to update currencies catalog at app start
     // commandLineRunner starts at context start and before application start
-    // TODO: async
-
 
 }
