@@ -36,4 +36,3 @@ public record CreatePaymentRequest(
         String endToEndId
 ) {
 }
-// TODO: currency validation against iso 4217. As separate validator with CurrencyCatalog
