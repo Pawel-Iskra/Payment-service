@@ -3,6 +3,7 @@ package priv.home.paymentservice.currency;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
@@ -11,8 +12,14 @@ import java.util.stream.Collectors;
 @Component
 public class CurrencyCatalog {
 
+    private final CurrencyProperties currencyProperties;
+    private final AtomicReference<Set<String>> validCurrencies;
 
-    private final AtomicReference<Set<String>> validCurrencies = new AtomicReference<>(INITIAL_VALID_CURRENCIES);
+
+    public CurrencyCatalog(CurrencyProperties currencyProperties) {
+        this.currencyProperties = currencyProperties;
+        this.validCurrencies = new AtomicReference<>(getInitialValidCurrencies());
+    }
 
 
     public Set<String> getValidCurrencies() {
@@ -21,26 +28,53 @@ public class CurrencyCatalog {
 
     public void update(Set<String> newCurrencies) {
         if (newCurrencies == null || newCurrencies.isEmpty()) {
-            log.error("Passed currencies are empty");
-            return;
+            throw new IllegalStateException("Passed currencies are empty");
         }
 
+        boolean containsInvalidCurrency = newCurrencies
+                .stream()
+                .anyMatch(currency -> currency == null || !currency.matches("[A-Z]{3}"));
+        if (containsInvalidCurrency) {
+            throw new IllegalStateException("Currencies are not valid. Passed currencies: %s"
+                    .formatted(newCurrencies)
+            );
+        }
+
+        Set<String> unsupportedCurrencies = currencyProperties.unsupported();
         Set<String> updatedCurrencies = newCurrencies.stream()
-                        .filter(currency -> !UNSUPPORTED_CURRENCIES.contains(currency))
-                        .collect(Collectors.toUnmodifiableSet());
-        if(updatedCurrencies.isEmpty()){
-            log.error("New catalog after update is empty. Passed currencies: {}", newCurrencies);
-            return;
+                .filter(currency -> !unsupportedCurrencies.contains(currency))
+                .collect(Collectors.toUnmodifiableSet());
+        Set<String> requiredCurrencies = currencyProperties.requiredCurrencies();
+        if (!updatedCurrencies.containsAll(requiredCurrencies)) {
+            throw new IllegalStateException("Currency catalog after update does not contain required currencies." +
+                    " Passed currencies: %s, required currencies: %s".formatted(newCurrencies, requiredCurrencies)
+            );
         }
 
+        Set<String> currentValidCurrencies = validCurrencies.get();
+        List<String> addedCurrencies = updatedCurrencies.stream()
+                .filter(currency -> !currentValidCurrencies.contains(currency))
+                .sorted()
+                .toList();
+        List<String> removedCurrencies = currentValidCurrencies.stream()
+                .filter(currency -> !updatedCurrencies.contains(currency))
+                .sorted()
+                .toList();
+        validCurrencies.set(updatedCurrencies);
 
-        // ??
-
+        log.info("""
+                        Currency catalog successfully updated.
+                        Removed currencies = {}.
+                        Added currencies = {}.
+                        Current valid currencies = {}""",
+                removedCurrencies,
+                addedCurrencies,
+                updatedCurrencies.stream().sorted().toList());
     }
 
 
     // ISO 4217 List One snapshot: for day 2026-12-30
-    private static final Set<String> ISO_4217_CURRENCIES = Set.of(
+    private static final Set<String> ISO_4217_CURRENCIES_SNAPSHOT = Set.of(
             "AED", "AFN", "ALL", "AMD", "AOA", "ARS", "AUD", "AWG", "AZN", "BAM",
             "BBD", "BDT", "BHD", "BIF", "BMD", "BND", "BOB", "BOV", "BRL", "BSD",
             "BTN", "BWP", "BYN", "BZD", "CAD", "CDF", "CHE", "CHF", "CHW", "CLF",
@@ -61,14 +95,21 @@ public class CurrencyCatalog {
             "XSU", "XTS", "XUA", "XXX", "YER", "ZAR", "ZMW", "ZWG"
     );
 
-    private static final Set<String> UNSUPPORTED_CURRENCIES = Set.of(
-            "BOV", "CHE", "CHW", "CLF", "COU", "MXV", "USN", "UYI", "UYW", "XAG",
-            "XAU", "XPD", "XPT", "XBA", "XBB", "XBC", "XBD", "XAD", "XDR", "XSU",
-            "XUA", "XTS", "XXX"
-    );
+    private Set<String> getInitialValidCurrencies() {
+        Set<String> requiredCurrencies = currencyProperties.requiredCurrencies();
+        Set<String> unsupportedCurrencies = currencyProperties.unsupported();
 
-    private static final Set<String> INITIAL_VALID_CURRENCIES = ISO_4217_CURRENCIES.stream()
-            .filter(currency -> !UNSUPPORTED_CURRENCIES.contains(currency))
-            .collect(Collectors.toUnmodifiableSet());
-
+        Set<String> initialValidCurrencies = ISO_4217_CURRENCIES_SNAPSHOT.stream()
+                .filter(currency -> !unsupportedCurrencies.contains(currency))
+                .collect(Collectors.toUnmodifiableSet());
+        if (!initialValidCurrencies.containsAll(requiredCurrencies)) {
+            Set<String> missingCurrencies = requiredCurrencies.stream()
+                    .filter(currency -> !initialValidCurrencies.contains(currency))
+                    .collect(Collectors.toSet());
+            throw new IllegalStateException("Initial valid currencies does not contain required currencies." +
+                    " Missing currencies: %s".formatted(missingCurrencies));
+        }
+        log.info("Initial valid currencies: {}", initialValidCurrencies);
+        return initialValidCurrencies;
+    }
 }

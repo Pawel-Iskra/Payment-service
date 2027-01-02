@@ -1,9 +1,13 @@
 package priv.home.paymentservice.payment.application.validation;
 
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import priv.home.paymentservice.currency.CurrencyCatalog;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Mockito;
+import org.mockito.junit.jupiter.MockitoExtension;
 import priv.home.paymentservice.payment.api.dto.CreatePaymentRequest;
 import priv.home.paymentservice.payment.api.dto.CreditorRequest;
 import priv.home.paymentservice.payment.api.dto.DebtorRequest;
@@ -15,7 +19,9 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 
+@ExtendWith(MockitoExtension.class)
 class PaymentRequestValidatorTest {
 
     private static final BigDecimal VALID_AMOUNT = new BigDecimal("1234.56");
@@ -29,8 +35,10 @@ class PaymentRequestValidatorTest {
     private static final CreditorRequest CREDITOR_REQUEST = new CreditorRequest(CREDITOR_NAME, CREDITOR_IBAN);
 
 
-    private final PaymentRequestValidator paymentRequestValidator =
-            new PaymentRequestValidator(new CurrencyValidator(new CurrencyCatalog())); // ??
+    @Mock
+    private CurrencyValidator currencyValidator;
+    @InjectMocks
+    private PaymentRequestValidator paymentRequestValidator;
 
 
     @ParameterizedTest
@@ -38,6 +46,7 @@ class PaymentRequestValidatorTest {
     public void shouldTestDebtorIbanNumbers(String debtorIban, boolean expectedValid) {
         // given
         CreatePaymentRequest paymentRequest = getPaymentRequestProvideDebtorIban(debtorIban);
+        Mockito.when(currencyValidator.isCurrencyValid(any())).thenReturn(true);
 
         // when + then
         if (expectedValid) {
@@ -61,6 +70,7 @@ class PaymentRequestValidatorTest {
     public void shouldTestCreditorIbanNumbers(String creditorIban, boolean expectedValid) {
         // given
         CreatePaymentRequest paymentRequest = getPaymentRequestProvideCreditorIban(creditorIban);
+        Mockito.when(currencyValidator.isCurrencyValid(any())).thenReturn(true);
 
         // when + then
         if (expectedValid) {
@@ -84,6 +94,7 @@ class PaymentRequestValidatorTest {
     public void shouldTestCurrency(String currency, boolean expectedValid) {
         // given
         CreatePaymentRequest paymentRequest = getPaymentRequestProvideCurrency(currency);
+        Mockito.when(currencyValidator.isCurrencyValid(currency)).thenReturn(expectedValid);
 
         // when + then
         if (expectedValid) {
